@@ -5,11 +5,16 @@ description = "FastAPI CRUD To-Do List — Python equivalent of the Java/Spring 
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "alembic>=1.18.4",
+    "asyncpg>=0.31.0",
     "fastapi[standard]>=0.129.0",
+    "pydantic-settings>=2.12.0",
+    "sqlalchemy[asyncio]>=2.0.46",
 ]
 
 [dependency-groups]
 dev = [
+    "aiosqlite>=0.22.1",
     "httpx>=0.28.1",
     "mypy>=1.19.1",
     "pre-commit>=4.5.1",

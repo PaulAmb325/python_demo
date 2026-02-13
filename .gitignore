@@ -12,5 +12,8 @@ wheels/
 # IDE
 .idea
 
+# Environment variables
+.env
+
 # Notes perso
 doc.md
