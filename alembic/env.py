@@ -4,6 +4,7 @@ from logging.config import fileConfig
 from sqlalchemy import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
+import app.infrastructure.entities  # noqa: F401 — register all entities with Base.metadata
 from alembic import context
 from app.config import settings
 from app.infrastructure.database import Base
