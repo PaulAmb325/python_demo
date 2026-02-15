@@ -31,15 +31,17 @@ class TodoEntity(Base):
         )
 
     @classmethod
-    def from_domain(cls, todo: Todo, category_entity: CategoryEntity) -> Self:
+    def from_domain(cls, todo: Todo) -> Self:
+        if todo.category.id is None:
+            raise ValueError("Cannot create TodoEntity from Todo with unsaved Category")
         entity = cls(
             title=todo.title,
             description=todo.description,
-            category_id=category_entity.id,
+            completed=todo.completed,
+            category_id=todo.category.id,
         )
         if todo.id is not None:
             entity.id = todo.id
-        entity.completed = todo.completed
         if todo.created_at is not None:
             entity.created_at = todo.created_at
         return entity

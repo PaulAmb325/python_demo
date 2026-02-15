@@ -1,7 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.models.category import Category
-from app.infrastructure.entities.todo_entity import TodoEntity
+from app.domain.models.todo import Todo
 from app.infrastructure.repositories.sqlalchemy_category_repository import (
     SqlAlchemyCategoryRepository,
 )
@@ -17,45 +17,46 @@ async def _create_category(
     return await repo.save(Category(id=None, name=name, description=description))
 
 
-async def test_save_and_find_by_id(session: AsyncSession) -> None:
-    category = await _create_category(session)
-    assert category.id is not None
-    repo = SqlAlchemyTodoRepository(session)
-    entity = TodoEntity(
-        title="Buy milk", description="From the store", category_id=category.id
+def _todo(category: Category, title: str = "Buy milk", completed: bool = False) -> Todo:
+    return Todo(
+        id=None,
+        title=title,
+        description="From the store",
+        completed=completed,
+        created_at=None,
+        category=category,
     )
 
-    saved = await repo.save(entity)
+
+async def test_save_and_find_by_id(session: AsyncSession) -> None:
+    category = await _create_category(session)
+    repo = SqlAlchemyTodoRepository(session)
+
+    saved = await repo.save(_todo(category))
+    assert saved.id is not None
     found = await repo.find_by_id(saved.id)
 
     assert found is not None
     assert found.title == "Buy milk"
     assert found.description == "From the store"
     assert found.completed is False
-    assert found.category_id == category.id
+    assert found.category.id == category.id
 
 
 async def test_created_at_is_set_automatically(session: AsyncSession) -> None:
     category = await _create_category(session)
-    assert category.id is not None
     repo = SqlAlchemyTodoRepository(session)
-    entity = TodoEntity(title="Buy milk", category_id=category.id)
 
-    saved = await repo.save(entity)
+    saved = await repo.save(_todo(category))
 
     assert saved.created_at is not None
 
 
 async def test_find_by_completed(session: AsyncSession) -> None:
     category = await _create_category(session)
-    assert category.id is not None
     repo = SqlAlchemyTodoRepository(session)
-    await repo.save(
-        TodoEntity(title="Done task", completed=True, category_id=category.id)
-    )
-    await repo.save(
-        TodoEntity(title="Open task", completed=False, category_id=category.id)
-    )
+    await repo.save(_todo(category, title="Done task", completed=True))
+    await repo.save(_todo(category, title="Open task", completed=False))
 
     completed = await repo.find_by_completed(completed=True)
     not_completed = await repo.find_by_completed(completed=False)
@@ -73,8 +74,8 @@ async def test_find_by_category_id(session: AsyncSession) -> None:
     assert personal.id is not None
 
     repo = SqlAlchemyTodoRepository(session)
-    await repo.save(TodoEntity(title="Work task", category_id=work.id))
-    await repo.save(TodoEntity(title="Personal task", category_id=personal.id))
+    await repo.save(_todo(work, title="Work task"))
+    await repo.save(_todo(personal, title="Personal task"))
 
     work_todos = await repo.find_by_category_id(work.id)
     personal_todos = await repo.find_by_category_id(personal.id)
@@ -87,22 +88,42 @@ async def test_find_by_category_id(session: AsyncSession) -> None:
 
 async def test_find_all(session: AsyncSession) -> None:
     category = await _create_category(session)
-    assert category.id is not None
     repo = SqlAlchemyTodoRepository(session)
-    await repo.save(TodoEntity(title="Task 1", category_id=category.id))
-    await repo.save(TodoEntity(title="Task 2", category_id=category.id))
+    await repo.save(_todo(category, title="Task 1"))
+    await repo.save(_todo(category, title="Task 2"))
 
     todos = await repo.find_all()
 
     assert len(todos) == 2
 
 
+async def test_update(session: AsyncSession) -> None:
+    category = await _create_category(session)
+    repo = SqlAlchemyTodoRepository(session)
+    saved = await repo.save(_todo(category))
+    assert saved.id is not None
+
+    updated_todo = Todo(
+        id=None,
+        title="Updated",
+        description="New description",
+        completed=True,
+        created_at=None,
+        category=category,
+    )
+    updated = await repo.update(saved.id, updated_todo)
+
+    assert updated.title == "Updated"
+    assert updated.description == "New description"
+    assert updated.completed is True
+
+
 async def test_delete(session: AsyncSession) -> None:
     category = await _create_category(session)
-    assert category.id is not None
     repo = SqlAlchemyTodoRepository(session)
-    entity = await repo.save(TodoEntity(title="To delete", category_id=category.id))
+    saved = await repo.save(_todo(category))
+    assert saved.id is not None
 
-    await repo.delete(entity)
+    await repo.delete(saved.id)
 
-    assert await repo.find_by_id(entity.id) is None
+    assert await repo.find_by_id(saved.id) is None

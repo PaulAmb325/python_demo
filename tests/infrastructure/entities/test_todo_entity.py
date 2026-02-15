@@ -39,9 +39,6 @@ async def test_to_domain(session: AsyncSession) -> None:
 
 def test_from_domain() -> None:
     category = Category(id=1, name="Work", description="Work tasks")
-    category_entity = CategoryEntity(name="Work", description="Work tasks")
-    category_entity.id = 1
-
     todo = Todo(
         id=5,
         title="Buy milk",
@@ -51,7 +48,7 @@ def test_from_domain() -> None:
         category=category,
     )
 
-    entity = TodoEntity.from_domain(todo, category_entity)
+    entity = TodoEntity.from_domain(todo)
 
     assert entity.id == 5
     assert entity.title == "Buy milk"
@@ -62,9 +59,6 @@ def test_from_domain() -> None:
 
 def test_from_domain_without_id() -> None:
     category = Category(id=1, name="Work", description="Work tasks")
-    category_entity = CategoryEntity(name="Work", description="Work tasks")
-    category_entity.id = 1
-
     todo = Todo(
         id=None,
         title="Buy milk",
@@ -74,7 +68,7 @@ def test_from_domain_without_id() -> None:
         category=category,
     )
 
-    entity = TodoEntity.from_domain(todo, category_entity)
+    entity = TodoEntity.from_domain(todo)
 
     assert entity.title == "Buy milk"
     assert entity.description is None
