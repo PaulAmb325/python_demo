@@ -1,19 +1,26 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.infrastructure.entities.category_entity import CategoryEntity
+from app.domain.models.category import Category
 from app.infrastructure.entities.todo_entity import TodoEntity
-from app.infrastructure.repositories.category_repository import CategoryRepository
-from app.infrastructure.repositories.todo_repository import TodoRepository
+from app.infrastructure.repositories.sqlalchemy_category_repository import (
+    SqlAlchemyCategoryRepository,
+)
+from app.infrastructure.repositories.sqlalchemy_todo_repository import (
+    SqlAlchemyTodoRepository,
+)
 
 
-async def _create_category(session: AsyncSession) -> CategoryEntity:
-    repo = CategoryRepository(session)
-    return await repo.save(CategoryEntity(name="Work", description="Work tasks"))
+async def _create_category(
+    session: AsyncSession, name: str = "Work", description: str = "Work tasks"
+) -> Category:
+    repo = SqlAlchemyCategoryRepository(session)
+    return await repo.save(Category(id=None, name=name, description=description))
 
 
 async def test_save_and_find_by_id(session: AsyncSession) -> None:
     category = await _create_category(session)
-    repo = TodoRepository(session)
+    assert category.id is not None
+    repo = SqlAlchemyTodoRepository(session)
     entity = TodoEntity(
         title="Buy milk", description="From the store", category_id=category.id
     )
@@ -30,7 +37,8 @@ async def test_save_and_find_by_id(session: AsyncSession) -> None:
 
 async def test_created_at_is_set_automatically(session: AsyncSession) -> None:
     category = await _create_category(session)
-    repo = TodoRepository(session)
+    assert category.id is not None
+    repo = SqlAlchemyTodoRepository(session)
     entity = TodoEntity(title="Buy milk", category_id=category.id)
 
     saved = await repo.save(entity)
@@ -40,7 +48,8 @@ async def test_created_at_is_set_automatically(session: AsyncSession) -> None:
 
 async def test_find_by_completed(session: AsyncSession) -> None:
     category = await _create_category(session)
-    repo = TodoRepository(session)
+    assert category.id is not None
+    repo = SqlAlchemyTodoRepository(session)
     await repo.save(
         TodoEntity(title="Done task", completed=True, category_id=category.id)
     )
@@ -58,13 +67,12 @@ async def test_find_by_completed(session: AsyncSession) -> None:
 
 
 async def test_find_by_category_id(session: AsyncSession) -> None:
-    cat_repo = CategoryRepository(session)
-    work = await cat_repo.save(CategoryEntity(name="Work", description="Work"))
-    personal = await cat_repo.save(
-        CategoryEntity(name="Personal", description="Personal")
-    )
+    work = await _create_category(session, "Work", "Work")
+    personal = await _create_category(session, "Personal", "Personal")
+    assert work.id is not None
+    assert personal.id is not None
 
-    repo = TodoRepository(session)
+    repo = SqlAlchemyTodoRepository(session)
     await repo.save(TodoEntity(title="Work task", category_id=work.id))
     await repo.save(TodoEntity(title="Personal task", category_id=personal.id))
 
@@ -79,7 +87,8 @@ async def test_find_by_category_id(session: AsyncSession) -> None:
 
 async def test_find_all(session: AsyncSession) -> None:
     category = await _create_category(session)
-    repo = TodoRepository(session)
+    assert category.id is not None
+    repo = SqlAlchemyTodoRepository(session)
     await repo.save(TodoEntity(title="Task 1", category_id=category.id))
     await repo.save(TodoEntity(title="Task 2", category_id=category.id))
 
@@ -90,7 +99,8 @@ async def test_find_all(session: AsyncSession) -> None:
 
 async def test_delete(session: AsyncSession) -> None:
     category = await _create_category(session)
-    repo = TodoRepository(session)
+    assert category.id is not None
+    repo = SqlAlchemyTodoRepository(session)
     entity = await repo.save(TodoEntity(title="To delete", category_id=category.id))
 
     await repo.delete(entity)

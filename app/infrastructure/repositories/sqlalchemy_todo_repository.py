@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.infrastructure.entities.todo_entity import TodoEntity
 
 
-class TodoRepository:
+class SqlAlchemyTodoRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
