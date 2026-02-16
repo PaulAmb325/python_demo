@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.exceptions import ResourceNotFoundException
 from app.domain.models.category import Category
 from app.infrastructure.entities.category_entity import CategoryEntity
 
@@ -37,7 +38,7 @@ class SqlAlchemyCategoryRepository:
     async def update(self, category_id: int, category: Category) -> Category:
         entity = await self.session.get(CategoryEntity, category_id)
         if entity is None:
-            raise ValueError(f"Category {category_id} not found")
+            raise ResourceNotFoundException("Category", "id", category_id)
         entity.name = category.name
         entity.description = category.description
         await self.session.flush()
@@ -47,6 +48,6 @@ class SqlAlchemyCategoryRepository:
     async def delete(self, category_id: int) -> None:
         entity = await self.session.get(CategoryEntity, category_id)
         if entity is None:
-            raise ValueError(f"Category {category_id} not found")
+            raise ResourceNotFoundException("Category", "id", category_id)
         await self.session.delete(entity)
         await self.session.flush()

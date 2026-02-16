@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.exceptions import ResourceNotFoundException
 from app.domain.models.todo import Todo
 from app.infrastructure.entities.todo_entity import TodoEntity
 
@@ -45,7 +46,7 @@ class SqlAlchemyTodoRepository:
     async def update(self, todo_id: int, todo: Todo) -> Todo:
         entity = await self.session.get(TodoEntity, todo_id)
         if entity is None:
-            raise ValueError(f"Todo {todo_id} not found")
+            raise ResourceNotFoundException("Todo", "id", todo_id)
         if todo.category.id is None:
             raise ValueError("Cannot update Todo with unsaved Category")
         entity.title = todo.title
@@ -59,6 +60,6 @@ class SqlAlchemyTodoRepository:
     async def delete(self, todo_id: int) -> None:
         entity = await self.session.get(TodoEntity, todo_id)
         if entity is None:
-            raise ValueError(f"Todo {todo_id} not found")
+            raise ResourceNotFoundException("Todo", "id", todo_id)
         await self.session.delete(entity)
         await self.session.flush()
